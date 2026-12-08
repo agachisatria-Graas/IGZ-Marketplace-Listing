@@ -371,6 +371,7 @@ def lazada_default_specs(row):
         ("normal.delivery_option_economy", "No"),
         ("normal.Hazmat", "None"),
         ("normal.material", default_material(row.get("title"))),
+        ("normal.country_origin_hb", "Indonesia"),
     ]
 
 
