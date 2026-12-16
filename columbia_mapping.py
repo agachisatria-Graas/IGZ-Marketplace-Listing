@@ -7,10 +7,9 @@ with single-SKU listings, so:
 1. LISTING SHAPE (decided per Parent SKU group)
    - A group with ONE SKU, or rows whose Listing Type is "No Variation",
      is a SINGLE listing: no variation fields.
-   - Otherwise it's a variant listing. The axes are detected from the data:
-     Color is an axis only if the group has more than one colour, Size only
-     if it has more than one size (so a one-colour jacket varies by Size
-     only; a one-size multi-colour item varies by Color only).
+   - Otherwise it's a variant listing with Color (always, when a colour is
+     given) and Size as its variation axes — e.g. 3 sizes of one colour are
+     still Color + Size.
    - Shopee / Lazada / Shopify use the Toms grouped layout (one header row
      per Parent SKU, then one row per variant SKU).
 2. DESCRIPTION = "Main Description*" + line break + "Long Description".
@@ -247,19 +246,20 @@ def build_groups(rows):
 
 
 def group_axes(group):
-    """List of ('Color'|'Size') axes that actually vary in this group; [] for single listings."""
+    """Axes of a variant listing: Color first, then Size (like the other brands).
+    Color is always included when the listing has variants and a colour value
+    (even if every SKU shares one colour); Size is included when sizes are
+    present. [] for single listings."""
     if len(group) <= 1:
         return []
-    colours = {str(r.get("variant_value_1") or "").strip().lower() for r in group}
-    sizes = {str(r.get("variant_value_2") or "").strip().lower() for r in group}
+    has_colour = any(str(r.get("variant_value_1") or "").strip() for r in group)
+    has_size = any(str(r.get("variant_value_2") or "").strip() for r in group)
     axes = []
-    if len(colours) > 1:
+    if has_colour:
         axes.append("Color")
-    if len(sizes) > 1:
+    if has_size:
         axes.append("Size")
-    if not axes:
-        axes.append("Size" if any(sizes - {""}) else "Color")
-    return axes
+    return axes or ["Size"]
 
 
 def axis_value(row, axis):
